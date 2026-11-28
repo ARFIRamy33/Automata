@@ -1,0 +1,418 @@
+=== Automates : la classe ExtendedDFA
+@@ ExtendedDFA
+Automate fini déterministe : la classe DFA d'automata-lib, enrichie par les mixins du projet. Le paramètre allow_partial=True autorise des transitions manquantes.
+%DFA
+print(dfa.accepts("aab"), len(dfa.states))
+@@ ExtendedDFA.induced_subautomaton
+Construit le sous-automate qui ne garde que les états donnés. L'état initial doit être gardé (sinon ValueError).
+%DFA
+sub = dfa.induced_subautomaton({"q0", "q1"})
+print(sorted(sub.states), sorted(sub.final_states))
+@@ ExtendedDFA.is_complete
+Indique si chaque état possède une transition pour chaque symbole.
+%DFA
+%PARTIAL
+print(dfa.is_complete(), partial.is_complete())
+@@ ExtendedDFA.complete
+Renvoie un DFA complet équivalent, avec un état puits si nécessaire.
+%PARTIAL
+full = partial.complete(sink_state="puits")
+print(sorted(full.states), full.is_complete())
+@@ ExtendedDFA.complemented
+Renvoie un DFA qui reconnaît le complément du langage.
+%DFA
+comp = dfa.complemented()
+print(dfa.accepts("ab"), comp.accepts("ab"), comp.accepts("ba"))
+@@ ExtendedDFA.cartesian_product
+Produit de deux DFA. La fonction accept(a, b) choisit les états finaux.
+%DFA
+%EVEN
+both = dfa.cartesian_product(even, lambda a, b: a and b)
+print(both.accepts("aab"), both.accepts("ab"))
+@@ ExtendedDFA.is_included_in
+Teste si le langage de l'automate est inclus dans celui d'un autre.
+%DFA
+%ALL
+print(dfa.is_included_in(everything), everything.is_included_in(dfa))
+@@ ExtendedDFA.has_same_language_as
+Teste si deux DFA reconnaissent le même langage.
+%DFA
+print(dfa.has_same_language_as(dfa.minimize()))
+@@ ExtendedDFA.is_isomorphic_to
+Teste si deux DFA sont identiques à un renommage des états près.
+%DFA
+small = dfa.minimize()
+print(dfa.trim().is_isomorphic_to(small), dfa.is_isomorphic_to(small))
+@@ ExtendedDFA.is_prefix_closed
+Teste si tout préfixe d'un mot accepté est aussi accepté.
+%DFA
+%ALL
+print(dfa.is_prefix_closed(), everything.is_prefix_closed())
+@@ ExtendedDFA.largest_prefix_closed_sublanguage
+Construit le DFA du plus grand sous-langage clos par préfixe.
+%EVEN
+closed = even.largest_prefix_closed_sublanguage()
+print(closed.accepts(""), closed.accepts("bb"), closed.accepts("aa"))
+@@ ExtendedDFA.distinguishing_word
+Renvoie un mot le plus court qui distingue deux états, ou None.
+%DFA
+print(repr(dfa.distinguishing_word("q0", "q1")), dfa.distinguishing_word("q0", "q3"))
+@@ ExtendedDFA.are_distinguishable
+Indique si deux états sont distinguables.
+%DFA
+print(dfa.are_distinguishable("q0", "q2"))
+@@ ExtendedDFA.myhill_nerode_classes
+Regroupe les états équivalents (classes de Myhill-Nerode sur les états).
+%DFA
+classes = dfa.myhill_nerode_classes(accessible_only=True)
+print(sorted(sorted(c) for c in classes))
+@@ ExtendedDFA.is_minimal
+Teste si le DFA est minimal.
+%DFA
+print(dfa.is_minimal(), dfa.minimize().is_minimal())
+@@ ExtendedDFA.minimize
+Construit le DFA minimal équivalent (algorithme de Moore). Chaque nouvel état est l'ensemble des anciens états fusionnés.
+%DFA
+small = dfa.minimize()
+print(len(dfa.states), "->", len(small.states))
+@@ ExtendedDFA.quotient_by
+Fusionne les états de chaque classe et renvoie le morphisme de projection.
+%DFA
+trimmed = dfa.trim()
+h = trimmed.quotient_by([{"q0"}, {"q1"}, {"q2"}])
+print(h.is_bijective, len(h.target.states))
+@@ ExtendedDFA.minimization_morphism
+Renvoie la projection de l'automate (complété et accessible) sur son automate minimal.
+%DFA
+h = dfa.minimization_morphism()
+print(h.is_surjective, h.is_injective, len(h.target.states))
+@@ ExtendedDFA.nerode_partition
+Renvoie la partition de Myhill-Nerode sur les mots.
+%DFA
+partition = dfa.nerode_partition()
+print(partition.index, partition.representatives())
+@@ ExtendedDFA.residual_automaton
+Construit l'automate des résiduels du langage.
+%DFA
+res = dfa.residual_automaton()
+print(len(res.states), res.accepts("ab"))
+@@ ExtendedDFA.residual_by_word
+Construit un DFA pour le résiduel u⁻¹L : les suites qui complètent le mot u.
+%DFA
+after_a = dfa.residual_by_word("a")
+print(after_a.accepts("b"), after_a.accepts("a"))
+@@ ExtendedDFA.transition_monoid
+Calcule le monoïde de transition de l'automate.
+%DFA
+t = dfa.transition_monoid()
+print(len(t), t.is_monoid())
+@@ ExtendedDFA.syntactic_monoid
+Calcule le monoïde syntaxique du langage.
+%DFA
+m = dfa.syntactic_monoid()
+print(len(m), [e.word for e in m])
+
+=== Automates : la classe ExtendedNFA
+@@ ExtendedNFA
+Automate non déterministe avec transitions epsilon (clé ""), basé sur la classe NFA d'automata-lib.
+%NFA
+print(nfa.accepts("ab"), nfa.accepts("b"), nfa.accepts("a"))
+@@ ExtendedNFA.residual_automaton
+Déterminise le NFA puis construit l'automate des résiduels.
+%NFA
+res = nfa.residual_automaton()
+print(len(res.states), res.accepts("aab"))
+@@ ExtendedNFA.transition_monoid
+Monoïde de transition de l'automate déterminisé.
+%NFA
+print(len(nfa.transition_monoid()))
+@@ ExtendedNFA.syntactic_monoid
+Monoïde syntaxique du langage du NFA.
+%NFA
+print(len(nfa.syntactic_monoid()))
+
+=== Analyse (AnalyseMixin : DFA et NFA)
+@@ AnalyseMixin
+Mixin d'analyse du graphe des transitions. Il est déjà inclus dans ExtendedDFA et ExtendedNFA : on ne l'instancie pas directement.
+%DFA
+from automata_extensions.fa.mixins.analyse import AnalyseMixin
+print(isinstance(dfa, AnalyseMixin))
+@@ AnalyseMixin.dfs_iterative
+Parcours en profondeur avec une pile.
+%DFA
+print(dfa.dfs_iterative())
+@@ AnalyseMixin.dfs_recursive
+Parcours en profondeur récursif (même ordre que la version itérative).
+%DFA
+print(dfa.dfs_recursive("q1"))
+@@ AnalyseMixin.bfs
+Parcours en largeur avec une file.
+%DFA
+print(dfa.bfs())
+@@ AnalyseMixin.accessible_states
+États que l'on peut atteindre depuis l'état initial.
+%DFA
+print(sorted(dfa.accessible_states()))
+@@ AnalyseMixin.is_accessible
+Indique si un état est accessible.
+%DFA
+print(dfa.is_accessible("q2"), dfa.is_accessible("q3"))
+@@ AnalyseMixin.coaccessible_states
+États depuis lesquels on peut atteindre un état final.
+%DFA
+print(sorted(dfa.coaccessible_states()))
+@@ AnalyseMixin.is_coaccessible
+Indique si un état est coaccessible.
+%DFA
+print(dfa.is_coaccessible("q0"), dfa.is_coaccessible("q3"))
+@@ AnalyseMixin.useful_states
+États à la fois accessibles et coaccessibles.
+%DFA
+print(sorted(dfa.useful_states()))
+@@ AnalyseMixin.is_trim
+Indique si l'automate n'a aucun état inutile.
+%DFA
+print(dfa.is_trim(), dfa.trim().is_trim())
+@@ AnalyseMixin.strongly_connected_components
+Composantes fortement connexes (algorithme de Kosaraju).
+%DFA
+print(sorted(sorted(c) for c in dfa.strongly_connected_components()))
+@@ AnalyseMixin.has_cycle
+Indique si le graphe contient un cycle.
+%DFA
+print(dfa.has_cycle())
+@@ AnalyseMixin.has_cycle_from
+Indique si un cycle est atteignable depuis un état.
+from automata_extensions.fa import ExtendedDFA
+
+# cycle sur "x" ; l'état "fin" ne mène à aucun cycle
+d = ExtendedDFA(
+    states={"x", "fin"}, input_symbols={"a", "b"},
+    transitions={"x": {"a": "x", "b": "fin"}, "fin": {}},
+    initial_state="x", final_states={"fin"}, allow_partial=True)
+print(d.has_cycle_from("x"), d.has_cycle_from("fin"))
+@@ AnalyseMixin.is_empty
+Indique si le langage reconnu est vide.
+%DFA
+print(dfa.is_empty())
+@@ AnalyseMixin.is_infinite
+Indique si le langage reconnu est infini.
+%DFA
+print(dfa.is_infinite())
+@@ AnalyseMixin.accepts
+Indique si un mot est reconnu. Un symbole hors alphabet donne False.
+%DFA
+print(dfa.accepts("bab"), dfa.accepts("ba"), dfa.accepts("xyz"))
+@@ AnalyseMixin.execution_trace
+Donne les configurations traversées pendant la lecture d'un mot.
+%DFA
+trace = dfa.execution_trace("aab")
+print(trace.configurations, trace.accepted)
+@@ ExecutionTrace
+Résultat immuable de execution_trace : word, configurations, accepted, blocked_at.
+%PARTIAL
+from automata_extensions.fa.mixins.analyse import ExecutionTrace
+trace = partial.execution_trace("ba")
+print(isinstance(trace, ExecutionTrace), trace.accepted, trace.blocked_at)
+@@ AnalyseMixin.reachable_from
+États atteignables depuis un état donné (lui compris).
+%DFA
+print(sorted(dfa.reachable_from("q3")))
+@@ AnalyseMixin.predecessor_states
+États depuis lesquels on atteint l'état donné par au moins une transition.
+%PARTIAL
+print(sorted(partial.predecessor_states("p1")))
+@@ AnalyseMixin.is_deterministic
+Indique si l'automate est déterministe.
+%DFA
+%NFA
+print(dfa.is_deterministic(), nfa.is_deterministic())
+@@ AnalyseMixin.epsilon_closure
+Fermeture epsilon d'un état.
+%NFA
+print(sorted(nfa.epsilon_closure(0)))
+@@ AnalyseMixin.epsilon_closure_of
+Fermeture epsilon d'un ensemble d'états.
+%NFA
+print(sorted(nfa.epsilon_closure_of([0, 2])))
+
+=== Constructions et opérations (ConversionMixin)
+@@ ConversionMixin
+Mixin des constructions : chaque méthode renvoie un nouvel objet. Il est déjà inclus dans les deux classes d'automates.
+%NFA
+from automata_extensions.fa.mixins.conversions import ConversionMixin
+print(isinstance(nfa, ConversionMixin))
+@@ ConversionMixin.determinize
+Déterminisation par la construction des sous-ensembles.
+%NFA
+d = nfa.determinize()
+print(type(d).__name__, d.accepts("aab"))
+@@ ConversionMixin.to_dfa
+Convertit en DFA ; complete=True garde l'état puits.
+%NFA
+d = nfa.to_dfa(complete=True)
+print(d.is_complete(), d.accepts("b"))
+@@ ConversionMixin.reversed_automaton
+NFA du langage miroir.
+%NFA
+rev = nfa.reversed_automaton()
+print(rev.accepts("ba"), rev.accepts("ab"))
+@@ ConversionMixin.remove_epsilon_transitions
+NFA équivalent sans transition epsilon.
+%NFA
+clean = nfa.remove_epsilon_transitions()
+print(any("" in row for row in clean.transitions.values()), clean.accepts("ab"))
+@@ ConversionMixin.is_universal
+Indique si le langage contient tous les mots de l'alphabet.
+%DFA
+%ALL
+print(dfa.is_universal(), everything.is_universal())
+@@ ConversionMixin.trim
+Renvoie l'automate émondé : seuls les états utiles restent.
+%DFA
+t = dfa.trim()
+print(sorted(t.states))
+@@ ConversionMixin.is_normalized
+Teste la forme normalisée : un initial sans entrée, un seul final distinct sans sortie.
+%NFA
+print(nfa.is_normalized(), nfa.normalized().is_normalized())
+@@ ConversionMixin.normalized
+Renvoie un epsilon-NFA normalisé équivalent.
+%NFA
+n = nfa.normalized()
+print(n.initial_state, set(n.final_states))
+@@ ConversionMixin.eliminate_states
+Élimine les états d'un automate normalisé et renvoie l'expression (texte).
+%NFA
+print(nfa.normalized().eliminate_states())
+@@ ConversionMixin.to_regex_elimination
+Expression rationnelle du langage par élimination d'états.
+%DFA
+r = dfa.to_regex_elimination()
+print(r, r.same_language_as(dfa.to_regex_arden()))
+@@ ConversionMixin.to_equation_system
+Système d'équations rationnelles associé à l'automate.
+%DFA
+equations = dfa.trim().to_equation_system()
+print(equations.system)
+@@ ConversionMixin.to_regex_arden
+Expression rationnelle obtenue avec le lemme d'Arden.
+%DFA
+print(dfa.to_regex_arden())
+@@ ConversionMixin.language_union
+Automate de l'union de deux langages.
+%DFA
+%EVEN
+u = dfa.language_union(even)
+print(u.accepts("ab"), u.accepts("aa"), u.accepts("a"))
+@@ ConversionMixin.language_intersection
+Automate de l'intersection de deux langages.
+%DFA
+%EVEN
+i = dfa.language_intersection(even)
+print(i.accepts("aab"), i.accepts("ab"))
+@@ ConversionMixin.language_difference
+Automate des mots du premier langage absents du second.
+%DFA
+%EVEN
+diff = dfa.language_difference(even)
+print(diff.accepts("ab"), diff.accepts("aab"))
+@@ ConversionMixin.language_concatenation
+Automate de la concaténation de deux langages.
+%DFA
+%EVEN
+c = dfa.language_concatenation(even)
+print(c.accepts("abaa"), c.accepts("a"))
+@@ ConversionMixin.language_star
+Automate de l'étoile de Kleene.
+%DFA
+s = dfa.language_star()
+print(s.accepts(""), s.accepts("abab"), s.accepts("a"))
+@@ ConversionMixin.language_left_quotient
+first.language_left_quotient(second) : les mots w tels que uw ∈ L(second) pour un u ∈ L(first).
+from automata_extensions.regex import Regex
+first = Regex.parse("a").to_nfa({"a", "b"})
+second = Regex.parse("ab").to_nfa({"a", "b"})
+q = first.language_left_quotient(second)
+print(q.accepts("b"), q.accepts("ab"))
+@@ ConversionMixin.language_right_quotient
+first.language_right_quotient(second) : les mots w tels que wu ∈ L(first) pour un u ∈ L(second).
+from automata_extensions.regex import Regex
+first = Regex.parse("ab").to_nfa({"a", "b"})
+second = Regex.parse("b").to_nfa({"a", "b"})
+q = first.language_right_quotient(second)
+print(q.accepts("a"), q.accepts("ab"))
+
+=== Grammaires, morphismes et exports depuis un automate
+@@ GrammaireMixin
+Mixin qui transforme un automate en grammaire linéaire.
+%DFA
+from automata_extensions.fa.mixins.grammaire import GrammaireMixin
+print(isinstance(dfa, GrammaireMixin))
+@@ GrammaireMixin.to_right_grammar
+Grammaire linéaire à droite équivalente.
+%DFA
+g = dfa.trim().to_right_grammar()
+print(g)
+@@ GrammaireMixin.to_left_grammar
+Grammaire linéaire à gauche équivalente.
+%DFA
+g = dfa.trim().to_left_grammar()
+print(g)
+print(g.accepts("ab"))
+@@ MorphismeMixin
+Mixin des morphismes entre automates.
+%DFA
+from automata_extensions.fa.mixins.morphisme import MorphismeMixin
+print(isinstance(dfa, MorphismeMixin))
+@@ MorphismeMixin.morphism_violations
+Liste les raisons pour lesquelles une application n'est pas un morphisme.
+%DFA
+t = dfa.trim()
+bad = {"q0": "q0", "q1": "q0", "q2": "q2"}
+for v in t.morphism_violations(t, bad)[:2]:
+    print(v.kind)
+@@ MorphismeMixin.is_morphism_to
+Indique si l'application est un morphisme vers l'automate cible.
+%DFA
+t = dfa.trim()
+identity = {s: s for s in t.states}
+print(t.is_morphism_to(t, identity, strict=True))
+@@ MorphismeMixin.morphism_to
+Renvoie un morphisme vérifié (MorphismError sinon).
+%DFA
+t = dfa.trim()
+h = t.morphism_to(t, {s: s for s in t.states})
+print(h("q1"), h.is_bijective)
+@@ VisualisationMixin
+Mixin d'export. Il ne modifie jamais l'automate.
+%DFA
+from automata_extensions.fa.mixins.visualisation import VisualisationMixin
+print(isinstance(dfa, VisualisationMixin))
+@@ VisualisationMixin.dot
+Description de l'automate au format DOT (Graphviz non requis).
+%DFA
+print(dfa.dot().splitlines()[0])
+@@ VisualisationMixin.svg
+Dessin SVG (programme Graphviz « dot » requis).
+%DFA
+image = dfa.svg("automate.svg")
+print("<svg" in image)
+@@ VisualisationMixin.pdf
+Dessin PDF (Graphviz requis) ; renvoie le chemin écrit.
+%DFA
+print(dfa.pdf("automate.pdf"))
+@@ VisualisationMixin.latex_tikz
+Code TikZ pour LaTeX ; standalone=True produit un document complet.
+%DFA
+code = dfa.latex_tikz("automate.tex", standalone=True)
+print(code.splitlines()[0])
+@@ GraphvizNotFoundError
+Erreur levée quand le programme Graphviz « dot » est introuvable.
+%DFA
+from automata_extensions.fa.mixins.visualisation import GraphvizNotFoundError
+try:
+    dfa.svg()
+    print("Graphviz est installé")
+except GraphvizNotFoundError as error:
+    print("Graphviz manque :", error)

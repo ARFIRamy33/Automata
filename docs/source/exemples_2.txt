@@ -1,0 +1,238 @@
+=== Morphismes
+@@ morphism_violations
+Fonction du module morphism : renvoie un tuple vide si l'application est un morphisme.
+%DFA
+from automata_extensions.fa.morphism import morphism_violations
+t = dfa.trim()
+print(morphism_violations(t, t, {s: s for s in t.states}))
+@@ Violation
+Une raison d'échec : kind (catégorie) et message.
+from automata_extensions.fa.morphism import Violation
+v = Violation("domain", "state q1 has no image")
+print(v.kind)
+print(v)
+@@ Violation.__str__
+Texte lisible de la violation.
+from automata_extensions.fa.morphism import Violation
+print(str(Violation("initial", "wrong initial state")))
+@@ MorphismError
+Erreur qui contient toutes les violations dans .violations.
+%DFA
+from automata_extensions.fa.morphism import MorphismError
+try:
+    dfa.morphism_to(dfa, {})
+except MorphismError as error:
+    print(error.violations[0].kind)
+@@ AutomatonMorphism
+Morphisme vérifié h : source → target (objet immuable).
+%DFA
+h = dfa.minimization_morphism()
+print(type(h).__name__, h.strict)
+@@ AutomatonMorphism.__call__
+Applique le morphisme à un état.
+%DFA
+h = dfa.minimization_morphism()
+print(h("q0") in h.target.states)
+@@ AutomatonMorphism.image
+Ensemble des images.
+%DFA
+h = dfa.minimization_morphism()
+print(len(h.image()))
+@@ AutomatonMorphism.kernel
+Groupes d'états envoyés sur la même image.
+%DFA
+h = dfa.quotient_by(dfa.myhill_nerode_classes())
+print(sorted(sorted(c) for c in h.kernel()))
+@@ AutomatonMorphism.is_injective
+Propriété : aucun état n'est fusionné.
+%DFA
+print(dfa.minimization_morphism().is_injective)
+@@ AutomatonMorphism.is_surjective
+Propriété : tous les états de la cible sont atteints.
+%DFA
+print(dfa.minimization_morphism().is_surjective)
+@@ AutomatonMorphism.is_bijective
+Propriété : injectif et surjectif.
+%DFA
+t = dfa.trim()
+print(t.morphism_to(t, {s: s for s in t.states}, strict=True).is_bijective)
+@@ AutomatonMorphism.is_isomorphism
+Propriété : morphisme strict et bijectif.
+%DFA
+t = dfa.trim()
+print(t.morphism_to(t, {s: s for s in t.states}, strict=True).is_isomorphism)
+@@ AutomatonMorphism.compose
+Composition : d'abord ce morphisme, puis l'autre.
+%DFA
+t = dfa.trim()
+identity = t.morphism_to(t, {s: s for s in t.states}, strict=True)
+print(identity.compose(identity)("q2"))
+
+=== Classes de Myhill-Nerode
+@@ MyhillNerodePartition
+Partition de tous les mots en classes de Myhill-Nerode.
+%DFA
+from automata_extensions.fa.nerode import MyhillNerodePartition
+partition = MyhillNerodePartition.from_dfa(dfa)
+print(len(partition))
+@@ MyhillNerodePartition.from_dfa
+Calcule la partition à partir d'un DFA.
+%DFA
+from automata_extensions.fa.nerode import MyhillNerodePartition
+print(MyhillNerodePartition.from_dfa(dfa).representatives())
+@@ MyhillNerodePartition.__len__
+Nombre de classes avec len().
+%DFA
+print(len(dfa.nerode_partition()))
+@@ MyhillNerodePartition.__iter__
+Parcourt les classes avec une boucle for.
+%DFA
+for c in dfa.nerode_partition():
+    print(c.index, repr(c.representative), c.is_final)
+@@ MyhillNerodePartition.index
+Propriété : l'indice, c'est-à-dire le nombre de classes.
+%DFA
+print(dfa.nerode_partition().index)
+@@ MyhillNerodePartition.representatives
+Mot le plus court de chaque classe.
+%DFA
+print(dfa.nerode_partition().representatives())
+@@ MyhillNerodePartition.class_of_state
+Classe d'un état accessible.
+%DFA
+print(dfa.nerode_partition().class_of_state("q1").representative)
+@@ MyhillNerodePartition.class_of_word
+Classe d'un mot.
+%DFA
+print(dfa.nerode_partition().class_of_word("bbab").representative)
+@@ MyhillNerodePartition.are_equivalent
+Teste si deux mots sont équivalents.
+%DFA
+p = dfa.nerode_partition()
+print(p.are_equivalent("a", "ba"), p.are_equivalent("a", "ab"))
+@@ MyhillNerodePartition.separating_suffix
+Suffixe le plus court qui sépare deux mots, ou None.
+%DFA
+print(repr(dfa.nerode_partition().separating_suffix("", "a")))
+@@ MyhillNerodePartition.transition
+Classe obtenue en ajoutant un symbole.
+%DFA
+p = dfa.nerode_partition()
+print(p.transition(p.class_of_word("a"), "b").representative)
+@@ MyhillNerodePartition.residual_regex
+Expression rationnelle du résiduel d'une classe.
+%DFA
+p = dfa.nerode_partition()
+print(p.residual_regex(p.class_of_word("a")))
+@@ MyhillNerodePartition.quotient_automaton
+Automate minimal dont les états sont les classes.
+%DFA
+q = dfa.nerode_partition().quotient_automaton()
+print(len(q.states), q.accepts("aab"))
+@@ MyhillNerodePartition.__str__
+Affichage lisible de la partition.
+%DFA
+print(dfa.nerode_partition())
+@@ NerodeClass
+Une classe : index, states, representative, is_final, is_dead.
+%DFA
+c = dfa.nerode_partition().class_of_word("ab")
+print(c.index, c.representative, c.is_final, c.is_dead)
+
+=== Monoïdes
+@@ MonoidElement
+Élément d'un monoïde : index, word (mot le plus court) et action.
+%DFA
+e = dfa.syntactic_monoid().element(1)
+print(e.index, e.word, e.action)
+@@ TransformationMonoid
+Classe de base des monoïdes de transformations.
+%DFA
+from automata_extensions.fa.monoid import TransformationMonoid
+print(isinstance(dfa.transition_monoid(), TransformationMonoid))
+@@ TransformationMonoid.__len__
+Nombre d'éléments.
+%DFA
+print(len(dfa.syntactic_monoid()))
+@@ TransformationMonoid.__iter__
+Parcourt les éléments.
+%DFA
+print([e.word for e in dfa.syntactic_monoid()])
+@@ TransformationMonoid.element
+Élément à un indice donné.
+%DFA
+print(dfa.syntactic_monoid().element(0))
+@@ TransformationMonoid.element_of_word
+Élément associé à un mot.
+%DFA
+print(dfa.syntactic_monoid().element_of_word("aab").word)
+@@ TransformationMonoid.product
+Produit de deux éléments (le premier est lu d'abord).
+%DFA
+m = dfa.syntactic_monoid()
+a, b = m.element_of_word("a"), m.element_of_word("b")
+print(m.product(a, b).word)
+@@ TransformationMonoid.multiplication_table
+Table de multiplication (indices).
+%DFA
+for row in dfa.syntactic_monoid().multiplication_table():
+    print(row)
+@@ TransformationMonoid.neutral_element
+Cherche l'élément neutre.
+%DFA
+print(dfa.syntactic_monoid().neutral_element().index)
+@@ TransformationMonoid.is_closed
+Vérifie la stabilité par produit.
+%DFA
+print(dfa.syntactic_monoid().is_closed())
+@@ TransformationMonoid.is_associative
+Vérifie l'associativité sur tous les triplets.
+%DFA
+print(dfa.syntactic_monoid().is_associative())
+@@ TransformationMonoid.is_monoid
+Vérifie toutes les propriétés d'un monoïde.
+%DFA
+print(dfa.syntactic_monoid().is_monoid())
+@@ TransitionMonoid
+Monoïde de transition d'un DFA.
+%DFA
+from automata_extensions.fa.monoid import TransitionMonoid
+print(len(TransitionMonoid.from_dfa(dfa)))
+@@ TransitionMonoid.from_dfa
+Calcule le monoïde de transition (limite max_elements).
+%DFA
+from automata_extensions.fa.monoid import TransitionMonoid
+t = TransitionMonoid.from_dfa(dfa, max_elements=1000)
+print(t.acted)
+@@ TransitionMonoid.explain
+Explique le calcul en texte.
+%DFA
+print(dfa.transition_monoid().explain())
+@@ SyntacticMonoid
+Monoïde syntaxique d'un langage.
+%DFA
+from automata_extensions.fa.monoid import SyntacticMonoid
+print(len(SyntacticMonoid.from_dfa(dfa)))
+@@ SyntacticMonoid.from_dfa
+Calcule le monoïde syntaxique.
+%DFA
+from automata_extensions.fa.monoid import SyntacticMonoid
+m = SyntacticMonoid.from_dfa(dfa)
+print(m.acted)
+@@ SyntacticMonoid.verify_projection
+Vérifie la projection monoïde de transition → monoïde syntaxique.
+%DFA
+print(dfa.syntactic_monoid().verify_projection())
+@@ SyntacticMonoid.accepting_elements
+Indices des éléments acceptants.
+%DFA
+print(sorted(dfa.syntactic_monoid().accepting_elements()))
+@@ SyntacticMonoid.recognizes
+Reconnaît un mot en utilisant seulement le monoïde.
+%DFA
+m = dfa.syntactic_monoid()
+print(m.recognizes("aab"), m.recognizes("ba"))
+@@ SyntacticMonoid.explain
+Explique le calcul en texte.
+%DFA
+print(dfa.syntactic_monoid().explain())

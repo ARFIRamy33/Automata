@@ -1,10 +1,14 @@
+"""Minimisation puis export Graphviz (ignoré si Graphviz n'est pas installé)."""
 
-from pathlib import Path
+import shutil
+
+import pytest
 
 from automata_extensions.fa.dfa import ExtendedDFA
 
 
-def test_minimisation_avec_graphviz():
+@pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz (dot) non installé")
+def test_minimisation_avec_graphviz(tmp_path):
     automate = ExtendedDFA(
         states={"A", "B", "C", "D", "E"},
         input_symbols={"a", "b"},
@@ -20,23 +24,11 @@ def test_minimisation_avec_graphviz():
         allow_partial=False,
     )
 
-    # Dossier de sortie
-    dossier = Path("resultats_graphviz")
-    dossier.mkdir(exist_ok=True)
-
-   
-    automate.svg(dossier / "automate_initial.svg")
-
-    
+    # les fichiers sont écrits dans un dossier temporaire de pytest
+    automate.svg(tmp_path / "automate_initial.svg")
     automate_minimal = automate.minimize()
+    automate_minimal.svg(tmp_path / "automate_minimise.svg")
 
-    
-    automate_minimal.svg(dossier / "automate_minimise.svg")
-
-   
+    assert (tmp_path / "automate_minimise.svg").stat().st_size > 0
     assert len(automate_minimal.states) == 3
     assert automate_minimal.is_minimal()
-
-    print("\nAutomate initial :", dossier / "automate_initial.svg")
-    print("Automate minimisé :", dossier / "automate_minimise.svg")
-    print("Test réussi !")

@@ -1,0 +1,481 @@
+=== Expressions rationnelles
+@@ Regex
+Arbre d'une expression rationnelle. Syntaxe : | (union), * (étoile), juxtaposition (concaténation), ε, ∅, \x (symbole spécial).
+from automata_extensions.regex import Regex
+r = Regex.parse("(a|b)*ab")
+print(r, type(r).__name__)
+@@ Regex.parse
+Lit une expression écrite en texte.
+from automata_extensions.regex import Regex
+print(Regex.parse("a(b|c)*"))
+@@ Regex.nullable
+Indique si le mot vide appartient au langage.
+from automata_extensions.regex import Regex
+print(Regex.parse("a*").nullable(), Regex.parse("ab").nullable())
+@@ Regex.derivative
+Dérivée de Brzozowski par rapport à un symbole.
+from automata_extensions.regex import Regex
+print(Regex.parse("(a|b)*ab").derivative("a"))
+@@ Regex.alphabet
+Symboles présents dans l'expression.
+from automata_extensions.regex import Regex
+print(sorted(Regex.parse("a(b|c)*").alphabet()))
+@@ Regex.__str__
+Écrit l'expression en texte.
+from automata_extensions.regex import Regex
+print(str(Regex.parse("((a))((b))*")))
+@@ Regex.brzozowski_dfa
+Automate des dérivées (DFA complet).
+from automata_extensions.regex import Regex
+d = Regex.parse("(a|b)*ab").brzozowski_dfa()
+print(len(d.states), d.accepts("bab"))
+@@ Regex.to_nfa
+Epsilon-NFA par la construction de Thompson.
+from automata_extensions.regex import Regex
+n = Regex.parse("a*b").to_nfa()
+print(len(n.states), n.accepts("aab"))
+@@ Regex.same_language_as
+Teste si deux expressions décrivent le même langage.
+from automata_extensions.regex import Regex
+print(Regex.parse("a*").same_language_as(Regex.parse("ε|aa*")))
+@@ Regex.residual_automaton
+Automate des résiduels de l'expression.
+from automata_extensions.regex import Regex
+d = Regex.parse("ab*").residual_automaton()
+print(len(d.states), d.accepts("abb"))
+@@ residual_automaton
+Version fonction du module residual.
+from automata_extensions.regex import Regex
+from automata_extensions.regex.residual import residual_automaton
+d = residual_automaton(Regex.parse("ab"), complete=False)
+print(len(d.states), d.accepts("ab"))
+@@ RegexSyntaxError
+Erreur de syntaxe avec la position.
+from automata_extensions.regex import Regex, RegexSyntaxError
+try:
+    Regex.parse("(a|b")
+except RegexSyntaxError as error:
+    print(error)
+@@ Empty
+Le langage vide ∅ (constante EMPTY).
+from automata_extensions.regex import EMPTY, Empty
+print(EMPTY, isinstance(EMPTY, Empty))
+@@ Empty.nullable
+∅ ne contient pas le mot vide.
+from automata_extensions.regex import EMPTY
+print(EMPTY.nullable())
+@@ Empty.derivative
+La dérivée de ∅ est ∅.
+from automata_extensions.regex import EMPTY
+print(EMPTY.derivative("a"))
+@@ Empty.alphabet
+∅ n'utilise aucun symbole.
+from automata_extensions.regex import EMPTY
+print(EMPTY.alphabet())
+@@ Epsilon
+Le langage {ε} (constante EPSILON).
+from automata_extensions.regex import EPSILON, Epsilon
+print(EPSILON, isinstance(EPSILON, Epsilon))
+@@ Epsilon.nullable
+ε contient le mot vide.
+from automata_extensions.regex import EPSILON
+print(EPSILON.nullable())
+@@ Epsilon.derivative
+La dérivée de ε est ∅.
+from automata_extensions.regex import EPSILON
+print(EPSILON.derivative("a"))
+@@ Epsilon.alphabet
+ε n'utilise aucun symbole.
+from automata_extensions.regex import EPSILON
+print(EPSILON.alphabet())
+@@ Symbol
+Un seul symbole.
+from automata_extensions.regex import Symbol
+print(Symbol("a"))
+@@ Symbol.nullable
+Un symbole ne contient pas le mot vide.
+from automata_extensions.regex import Symbol
+print(Symbol("a").nullable())
+@@ Symbol.derivative
+Donne ε pour le même symbole, sinon ∅.
+from automata_extensions.regex import Symbol
+print(Symbol("a").derivative("a"), Symbol("a").derivative("b"))
+@@ Symbol.alphabet
+Le symbole lui-même.
+from automata_extensions.regex import Symbol
+print(sorted(Symbol("a").alphabet()))
+@@ union
+Construit une union en forme normale (à préférer à la classe Union).
+from automata_extensions.regex import EMPTY, Symbol, union
+print(union(Symbol("b"), Symbol("a"), EMPTY, Symbol("a")))
+@@ Union
+Nœud « union » de l'arbre.
+from automata_extensions.regex import Regex, Union
+r = Regex.parse("a|b")
+print(isinstance(r, Union), len(r.parts))
+@@ Union.nullable
+Vrai si une des parties contient ε.
+from automata_extensions.regex import Regex
+print(Regex.parse("a|ε").nullable())
+@@ Union.derivative
+Union des dérivées.
+from automata_extensions.regex import Regex
+print(Regex.parse("ab|ac").derivative("a"))
+@@ Union.alphabet
+Symboles de toutes les parties.
+from automata_extensions.regex import Regex
+print(sorted(Regex.parse("a|b").alphabet()))
+@@ concat
+Construit une concaténation en forme normale.
+from automata_extensions.regex import EPSILON, Symbol, concat
+print(concat(Symbol("a"), EPSILON, Symbol("b")))
+@@ Concat
+Nœud « concaténation » de l'arbre.
+from automata_extensions.regex import Concat, Regex
+r = Regex.parse("abc")
+print(isinstance(r, Concat), len(r.parts))
+@@ Concat.nullable
+Vrai si toutes les parties contiennent ε.
+from automata_extensions.regex import Regex
+print(Regex.parse("a*b*").nullable())
+@@ Concat.derivative
+Dérivée d'une concaténation.
+from automata_extensions.regex import Regex
+print(Regex.parse("a*b").derivative("b"))
+@@ Concat.alphabet
+Symboles de toutes les parties.
+from automata_extensions.regex import Regex
+print(sorted(Regex.parse("abc").alphabet()))
+@@ star
+Construit une étoile en forme normale.
+from automata_extensions.regex import Symbol, star
+print(star(star(Symbol("a"))))
+@@ Star
+Nœud « étoile » de l'arbre.
+from automata_extensions.regex import Regex, Star
+r = Regex.parse("a*")
+print(isinstance(r, Star), r.inner)
+@@ Star.nullable
+Une étoile contient toujours ε.
+from automata_extensions.regex import Regex
+print(Regex.parse("a*").nullable())
+@@ Star.derivative
+Dérivée d'une étoile.
+from automata_extensions.regex import Regex
+print(Regex.parse("(ab)*").derivative("a"))
+@@ Star.alphabet
+Symboles de l'expression répétée.
+from automata_extensions.regex import Regex
+print(sorted(Regex.parse("(ab)*").alphabet()))
+
+=== Lemme d'Arden
+@@ arden_star
+Renvoie A* après avoir vérifié que ε n'appartient pas à A.
+from automata_extensions.regex import Regex, arden_star
+print(arden_star(Regex.parse("a")))
+@@ solve_arden
+Résout X = AX ∪ B (forme "AX") ou X = XA ∪ B (forme "XA").
+from automata_extensions.regex import Regex, solve_arden
+a, b = Regex.parse("a"), Regex.parse("b")
+print(solve_arden(a, b))
+print(solve_arden(a, b, form="XA"))
+@@ equation_side
+Calcule le membre droit pour vérifier une solution.
+from automata_extensions.regex import Regex, equation_side, solve_arden
+a, b = Regex.parse("a"), Regex.parse("b")
+x = solve_arden(a, b)
+print(equation_side(a, b, x).same_language_as(x))
+@@ ArdenError
+Erreur quand ε appartient au coefficient.
+from automata_extensions.regex import ArdenError, Regex, solve_arden
+try:
+    solve_arden(Regex.parse("a*"), Regex.parse("b"))
+except ArdenError as error:
+    print("ArdenError :", error)
+
+=== Systèmes d'équations
+@@ EquationSystem
+Système immuable de n équations à n inconnues.
+%SYS
+print(system.unknowns, system.form)
+@@ EquationSystem.build
+Construit un système ; les valeurs absentes valent ∅.
+%SYS
+print(system)
+@@ EquationSystem.from_automaton
+Construit le système d'un automate.
+%DFA
+from automata_extensions.regex import EquationSystem
+auto = EquationSystem.from_automaton(dfa.trim(), form="AX")
+print(auto.system)
+@@ EquationSystem.right_hand_side
+Membre droit d'une équation pour des valeurs données.
+%SYS
+solution = system.solve()
+print(system.right_hand_side("X", solution))
+@@ EquationSystem.is_solution
+Vérifie qu'une solution satisfait toutes les équations.
+%SYS
+print(system.is_solution(system.solve()))
+@@ EquationSystem.__str__
+Affichage lisible du système.
+%SYS
+print(str(system))
+@@ EquationSystem.solve
+Résout le système : une expression par inconnue.
+%SYS
+for name, value in system.solve().items():
+    print(name, "=", value)
+@@ AutomatonSystem
+Système d'un automate avec le nom de chaque inconnue.
+%DFA
+auto = dfa.trim().to_equation_system()
+print(dict(auto.names))
+print(auto.reading)
+@@ AutomatonSystem.language
+Expression du langage à partir d'une solution.
+%DFA
+auto = dfa.trim().to_equation_system()
+solution = auto.system.solve()
+print(auto.language(solution))
+@@ AutomatonSystem.solve
+Résout et renvoie directement l'expression du langage.
+%DFA
+print(dfa.trim().to_equation_system().solve())
+@@ EquationSystemError
+Erreur pour un système mal formé.
+from automata_extensions.regex import EquationSystem, EquationSystemError, Regex
+try:
+    EquationSystem.build(["X"], constants={"Y": Regex.parse("a")})
+except EquationSystemError as error:
+    print("Erreur :", error)
+
+=== Grammaires linéaires à droite
+@@ RegularGrammar
+Grammaire à droite : A → ε, A → a, A → aB.
+%G
+print(g)
+@@ RegularGrammar.from_rules
+Crée une grammaire depuis un dictionnaire de règles.
+from automata_extensions.grammar import RegularGrammar
+g = RegularGrammar.from_rules("S", {"S": ["aS", "b"]})
+print(g)
+@@ RegularGrammar.from_text
+Lit une grammaire écrite en texte (symboles séparés par des espaces).
+from automata_extensions.grammar import RegularGrammar
+g = RegularGrammar.from_text("S -> a S | b")
+print(g.accepts("aab"))
+@@ RegularGrammar.from_linear
+Accepte des règles plus libres et les transforme en forme stricte.
+from automata_extensions.grammar import RegularGrammar
+g = RegularGrammar.from_linear("S", {"S": ["abS", "c"]})
+print(g)
+print(g.accepts("ababc"))
+@@ RegularGrammar.productions_of
+Productions d'un non-terminal.
+%G
+print([str(p) for p in g.productions_of("S")])
+@@ RegularGrammar.rules
+Règles sous forme de dictionnaire.
+%G
+print(g.rules())
+@@ RegularGrammar.__str__
+Affichage lisible.
+%G
+print(str(g))
+@@ RegularGrammar.to_left_grammar
+Grammaire à gauche équivalente.
+%G
+left = g.to_left_grammar()
+print(left.accepts("aab"))
+@@ RegularGrammar.to_nfa
+NFA équivalent.
+%G
+print(g.to_nfa().accepts("aab"))
+@@ RegularGrammar.to_dfa
+DFA équivalent.
+%G
+print(g.to_dfa(complete=True).is_complete())
+@@ RegularGrammar.accepts
+Teste si un mot est engendré.
+%G
+print(g.accepts("aaab"), g.accepts("ba"))
+@@ RegularGrammar.count_trees
+Compte les arbres de dérivation d'un mot.
+%AMB
+print(g.count_trees("a"))
+@@ RegularGrammar.is_ambiguous_for
+Indique si le mot a au moins deux arbres.
+%AMB
+print(g.is_ambiguous_for("a"))
+@@ RegularGrammar.parse_all
+Renvoie tous les arbres (ou au plus limit).
+%AMB
+for tree in g.parse_all("a"):
+    print(tree.pretty())
+@@ RegularGrammar.parse
+Renvoie un arbre de dérivation.
+%G
+print(g.parse("aab").pretty())
+@@ RegularGrammar.generate
+Tous les mots jusqu'à une longueur donnée.
+%G
+print(sorted(g.generate(3)))
+
+=== Grammaires linéaires à gauche
+@@ LeftRegularGrammar
+Grammaire à gauche : A → ε, A → a, A → Ba.
+%LG
+print(g)
+@@ LeftRegularGrammar.from_rules
+Crée une grammaire depuis un dictionnaire.
+from automata_extensions.grammar import LeftRegularGrammar
+g = LeftRegularGrammar.from_rules("S", {"S": ["Sa", "b"]})
+print(g.accepts("baa"))
+@@ LeftRegularGrammar.from_text
+Lit une grammaire écrite en texte.
+from automata_extensions.grammar import LeftRegularGrammar
+g = LeftRegularGrammar.from_text("S -> S a | b")
+print(g.accepts("baa"))
+@@ LeftRegularGrammar.from_linear
+Transforme des règles libres en forme stricte à gauche.
+from automata_extensions.grammar import LeftRegularGrammar
+g = LeftRegularGrammar.from_linear("S", {"S": ["Sab", "c"]})
+print(g.accepts("cabab"))
+@@ LeftRegularGrammar.productions_of
+Productions d'un non-terminal.
+%LG
+print([str(p) for p in g.productions_of("S")])
+@@ LeftRegularGrammar.rules
+Règles sous forme de dictionnaire.
+%LG
+print(g.rules())
+@@ LeftRegularGrammar.__str__
+Affichage lisible.
+%LG
+print(str(g))
+@@ LeftRegularGrammar.reversed
+Grammaire à droite du langage miroir.
+%LG
+print(g.reversed().accepts("aab"))
+@@ LeftRegularGrammar.to_nfa
+NFA équivalent.
+%LG
+print(g.to_nfa().accepts("baa"))
+@@ LeftRegularGrammar.to_dfa
+DFA équivalent.
+%LG
+print(g.to_dfa().accepts("baa"))
+@@ LeftRegularGrammar.to_right_grammar
+Grammaire à droite équivalente.
+%LG
+print(g.to_right_grammar().accepts("baa"))
+@@ LeftRegularGrammar.accepts
+Teste si un mot est engendré.
+%LG
+print(g.accepts("baa"), g.accepts("aab"))
+@@ LeftRegularGrammar.count_trees
+Compte les arbres de dérivation.
+%LG
+print(g.count_trees("baa"))
+@@ LeftRegularGrammar.is_ambiguous_for
+Indique si le mot est ambigu.
+%LG
+print(g.is_ambiguous_for("baa"))
+@@ LeftRegularGrammar.parse_all
+Tous les arbres de dérivation.
+%LG
+print(len(g.parse_all("baa")))
+@@ LeftRegularGrammar.parse
+Un arbre de dérivation.
+%LG
+print(g.parse("ba").pretty())
+@@ LeftRegularGrammar.generate
+Mots jusqu'à une longueur donnée.
+%LG
+print(sorted(g.generate(3)))
+@@ GrammarError
+Erreur pour une grammaire invalide ou non régulière.
+from automata_extensions.grammar import GrammarError, RegularGrammar
+try:
+    RegularGrammar.from_rules("S", {"S": ["Sa"]})
+except GrammarError as error:
+    print("GrammarError :", error)
+@@ NotDerivableError
+Erreur quand un mot ne peut pas être dérivé.
+from automata_extensions.grammar import NotDerivableError, RegularGrammar
+g = RegularGrammar.from_rules("S", {"S": ["aS", "b"]})
+try:
+    g.parse("a")
+except NotDerivableError as error:
+    print("NotDerivableError :", error)
+
+=== Arbres de dérivation
+@@ Production
+Une production immuable head → body.
+from automata_extensions.grammar import Production
+print(Production("S", ("a", "S")))
+@@ Production.__str__
+Texte de la production.
+from automata_extensions.grammar import Production
+print(str(Production("S", ())))
+@@ ParseTree
+Nœud d'un arbre de dérivation.
+%TREE
+print(tree.symbol, tree.kind, len(tree.children))
+@@ ParseTree.terminal
+Crée une feuille terminale.
+from automata_extensions.grammar import ParseTree
+print(ParseTree.terminal("a").symbol)
+@@ ParseTree.epsilon
+Crée la feuille du mot vide.
+from automata_extensions.grammar import ParseTree
+print(ParseTree.epsilon().kind)
+@@ ParseTree.node
+Crée un nœud interne à partir d'une production.
+from automata_extensions.grammar import ParseTree, Production
+leaf = ParseTree.terminal("b")
+print(ParseTree.node(Production("S", ("b",)), (leaf,)).word())
+@@ ParseTree.is_leaf
+Propriété : vrai pour une feuille.
+%TREE
+print(tree.is_leaf, tree.children[0].is_leaf)
+@@ ParseTree.word
+Mot lu sur les feuilles.
+%TREE
+print(tree.word())
+@@ ParseTree.productions
+Productions utilisées, dans l'ordre.
+%TREE
+print([str(p) for p in tree.productions()])
+@@ ParseTree.height
+Hauteur de l'arbre.
+%TREE
+print(tree.height())
+@@ ParseTree.size
+Nombre de nœuds.
+%TREE
+print(tree.size())
+@@ ParseTree.derivation_steps
+Étapes de la dérivation gauche.
+%TREE
+for step in tree.derivation_steps():
+    print(" ".join(step))
+@@ ParseTree.__str__
+Écriture compacte de l'arbre.
+%TREE
+print(str(tree))
+@@ ParseTree.pretty
+Affichage indenté.
+%TREE
+print(tree.pretty())
+@@ ParseTree.to_dot
+Arbre au format DOT.
+%TREE
+print(tree.to_dot().splitlines()[0])
+@@ ParseTree.to_svg
+Arbre au format SVG (sans Graphviz).
+%TREE
+from pathlib import Path
+Path("arbre.svg").write_text(tree.to_svg(), encoding="utf-8")
+print(Path("arbre.svg").exists())

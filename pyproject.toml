@@ -6,11 +6,16 @@ build-backend = "setuptools.build_meta"
 name = "automata-extensions"
 version = "0.1.0"
 description = "Extensions of automata-lib 9.2.0 through inheritance and mixins"
-requires-python = ">=3.9"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "ARFIRamy33" }]
 dependencies = ["automata-lib==9.2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest>=8"]
+docs = ["reportlab>=4"]
+notebook = ["notebook>=7"]
 
 [tool.setuptools.packages.find]
 include = ["automata_extensions*"]
