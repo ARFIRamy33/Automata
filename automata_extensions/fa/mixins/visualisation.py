@@ -217,7 +217,9 @@ class VisualisationMixin:
             If the directory of ``path`` does not exist.
         """
         target = self._check_output_path(path) if path is not None else None
-        text = self._graphviz("svg").decode("utf-8")
+        # On Windows Graphviz ends lines with "\r\n"; writing that in text mode
+        # would give "\r\r\n", so the line endings are normalised first.
+        text = self._graphviz("svg").decode("utf-8").replace("\r\n", "\n")
         if target is not None:
             target.write_text(text, encoding="utf-8")
         return text

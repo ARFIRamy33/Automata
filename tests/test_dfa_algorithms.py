@@ -3922,10 +3922,23 @@ def test_41_missing_graphviz_is_reported_and_nothing_is_written(
 
 
 def test_41_graphviz_failure_is_reported(tmp_path, simple, monkeypatch):
-    monkeypatch.setattr(visualisation.shutil, "which", lambda name: "/bin/false")
+    def failing_run(command, **kwargs):  # portable: no external program needed
+        return subprocess.CompletedProcess(command, 1, stdout=b"", stderr=b"boom")
+
+    monkeypatch.setattr(visualisation.shutil, "which", lambda name: "dot")
+    monkeypatch.setattr(visualisation.subprocess, "run", failing_run)
     with pytest.raises(RuntimeError, match="Graphviz failed"):
         simple.svg(tmp_path / "a.svg")
     assert not (tmp_path / "a.svg").exists()
+
+
+def test_41_svg_normalises_windows_line_endings(tmp_path, simple, monkeypatch):
+    monkeypatch.setattr(
+        type(simple), "_graphviz", lambda self, output_format: b"<svg>\r\n</svg>\r\n"
+    )
+    target = tmp_path / "a.svg"
+    assert simple.svg(target) == "<svg>\n</svg>\n"
+    assert target.read_text(encoding="utf-8") == "<svg>\n</svg>\n"
 
 
 def test_41_invalid_output_path(tmp_path, simple):
